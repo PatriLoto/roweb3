@@ -17,12 +17,22 @@ library("rlang")
 last_newsletter <- anytime::anytime(params$last_newsletter)
 knitr::opts_chunk$set(echo = FALSE)
 url <- sprintf(
-    "/blog/%s/%s/%s/%s",
-    lubridate::year(rmarkdown::yaml_front_matter(knitr::current_input())$date),
-    stringr::str_pad(lubridate::month(rmarkdown::yaml_front_matter(knitr::current_input())$date), 2, "0", side = "left"),
-    stringr::str_pad(lubridate::day(rmarkdown::yaml_front_matter(knitr::current_input())$date), 2, "0", side = "left"),
-    rmarkdown::yaml_front_matter(knitr::current_input())$slug
-    )
+  "/blog/%s/%s/%s/%s",
+  lubridate::year(rmarkdown::yaml_front_matter(knitr::current_input())$date),
+  stringr::str_pad(
+    lubridate::month(rmarkdown::yaml_front_matter(knitr::current_input())$date),
+    2,
+    "0",
+    side = "left"
+  ),
+  stringr::str_pad(
+    lubridate::day(rmarkdown::yaml_front_matter(knitr::current_input())$date),
+    2,
+    "0",
+    side = "left"
+  ),
+  rmarkdown::yaml_front_matter(knitr::current_input())$slug
+)
 english <- function(x) {
   as.character(english::english(x))
 }
@@ -139,14 +149,13 @@ tidy_package <- function(entry) {
     onboarding = entry$`_metadata`$review$url %||% "",
     url = entry$RemoteUrl,
     maintainer = sub(" >.*", "", entry$Maintainer)
-    
   )
 }
 
 registry <- "https://ropensci.r-universe.dev/api/packages/" |>
   jsonlite::read_json() |>
   purrr::map_df(tidy_package)
-  
+
 since <- lubridate::as_date(last_newsletter) - 1
 until <- lubridate::as_date(last_newsletter) + 1
 commits <- gh::gh(
@@ -173,7 +182,9 @@ while (empty == TRUE) {
   old <- "https://raw.githubusercontent.com/ropensci/roregistry/%s/packages.json" |>
     sprintf(commits[[i]]$sha) |>
     jsonlite::read_json() |>
-    purrr::map_df(function(x) tibble::tibble(package = x$package, url = x$url, branch = x$branch))
+    purrr::map_df(function(x) {
+      tibble::tibble(package = x$package, url = x$url, branch = x$branch)
+    })
   i <- i - 1
   if (nrow(old) > 100) {
     empty <- FALSE
@@ -199,7 +210,9 @@ new <- dplyr::filter(
 The following `r if(nrow(new)>1) english(nrow(new))` package`r if(nrow(new)>1) "s"` recently became a part of our software suite:
 
 ```{r, results='asis', cache = TRUE}
-new$onboarding[new$package == "hdcuremodels"] <- "https://github.com/ropensci/software-review/issues/692"
+new$onboarding[
+  new$package == "hdcuremodels"
+] <- "https://github.com/ropensci/software-review/issues/692"
 packages <- split(new, seq(nrow(new)))
 packages <- rev(packages)
 present_one <- function(package) {
@@ -211,50 +224,62 @@ present_one <- function(package) {
     path = "DESCRIPTION"
   ) |>
     purrr::pluck("download_url")
-  
+
   if (package$package == "eDNAjoint") {
     desc_link <- "https://raw.githubusercontent.com/ropensci/eDNAjoint/26fb2d22dcd4314cdf7d170812c6247ae51f25a0/DESCRIPTION"
   }
-  
-  withr::with_tempfile(
-    "tf", {
-      download.file(desc_link, tf) 
-      desc <<- desc::desc(file = tf)
-    }
-  )
+
+  withr::with_tempfile("tf", {
+    download.file(desc_link, tf)
+    desc <<- desc::desc(file = tf)
+  })
   # as in pkgdown
   authors <- unclass(desc$get_authors())
-  aut <- purrr::keep(authors, function(x) {any( x$role %in% "aut") && all(x$role != "cre") })
+  aut <- purrr::keep(authors, function(x) {
+    any(x$role %in% "aut") && all(x$role != "cre")
+  })
   aut <- purrr::map_chr(aut, function(x) paste(x$given, x$family))
-  rev <- purrr::keep(authors, function(x) {any( x$role %in% "rev") && all(x$role != "cre") })
-  rev <- purrr::map_chr(rev, function(x) paste(c(x$given, x$family), collapse = " "))
+  rev <- purrr::keep(authors, function(x) {
+    any(x$role %in% "rev") && all(x$role != "cre")
+  })
+  rev <- purrr::map_chr(rev, function(x) {
+    paste(c(x$given, x$family), collapse = " ")
+  })
   if (package$package == "forcis") {
     rev <- c(rev, "Scott Chamberlain")
   }
   if (package$package == "sasquatch") {
     rev <- c("Nic Crane")
   }
-  maintainer <- purrr::keep(authors, function(x) {any( x$role %in% "cre") })
-  maintainer <- paste(c(maintainer[[1]]$given, maintainer[[1]]$family), collapse = " ")
+  maintainer <- purrr::keep(authors, function(x) {
+    any(x$role %in% "cre")
+  })
+  maintainer <- paste(
+    c(maintainer[[1]]$given, maintainer[[1]]$family),
+    collapse = " "
+  )
   author_string <- sprintf("developed by %s", maintainer)
-  
+
   if (length(aut) > 0) {
-    author_string <- paste0(author_string, sprintf(" together with %s", nice_string(aut)))
-  } 
-  
+    author_string <- paste0(
+      author_string,
+      sprintf(" together with %s", nice_string(aut))
+    )
+  }
+
   string <- sprintf(
     "[%s](https://docs.ropensci.org/%s), %s: %s. ",
-    package$package, 
-    package$package, 
+    package$package,
+    package$package,
     author_string,
     stringr::str_remove(stringr::str_squish(package$details), "\\.$")
   )
 
   string <- gsub("doi\\:", "https://doi.org/", string)
-  
+
   if (package$on_cran) {
     string <- paste0(
-      string, 
+      string,
       sprintf(
         " It is available on [CRAN]( https://CRAN.R-project.org/package=%s). ",
         package$package
@@ -263,14 +288,18 @@ present_one <- function(package) {
   }
   if (package$on_bioc) {
     string <- paste0(
-      string, sprintf(
+      string,
+      sprintf(
         " It is available on [Bioconductor](https://bioconductor.org/packages/%s/). ",
         package$package
       )
     )
   }
   if (nzchar(package$onboarding)) {
-    string <- paste0(string, sprintf("It has been [reviewed](%s)", package$onboarding))
+    string <- paste0(
+      string,
+      sprintf("It has been [reviewed](%s)", package$onboarding)
+    )
     if (package$package == "fireexposuR") {
       rev <- c("Sherry Zhang ", "Ronny A. Hernández Mora")
     }
@@ -282,7 +311,6 @@ present_one <- function(package) {
   }
   string <- sub("twitter", "social media", string)
   paste("+", string)
-
 }
 text <- purrr::map_chr(
   packages,
@@ -305,9 +333,9 @@ registry <- dplyr::filter(
 registry <- registry |>
   dplyr::rowwise() |>
   dplyr::mutate(
-  owner = strsplit(urltools::path(url), "/")[[1]][1],
-  repo = strsplit(urltools::path(url), "/")[[1]][2]
-) |>
+    owner = strsplit(urltools::path(url), "/")[[1]][1],
+    repo = strsplit(urltools::path(url), "/")[[1]][2]
+  ) |>
   dplyr::filter(
     !is.na(owner)
   )
@@ -321,10 +349,13 @@ get_release <- function(repo) {
     description = repo$description
   )
   info <- info[!purrr::map_lgl(info, "draft")]
-  if(length(info) == 0 || anytime::anytime(info[[1]]$published_at) < last_newsletter) {
+  if (
+    length(info) == 0 ||
+      anytime::anytime(info[[1]]$published_at) < last_newsletter
+  ) {
     return(NULL)
   }
-  
+
   tibble::tibble(
     package = repo$package,
     version = info[[1]]$tag_name,
@@ -363,8 +394,16 @@ NLMR is now maintained by [Jakub Nowosad](https://github.com/ropensci/NLMR/issue
 
 get_description <- function(body) {
   lines <- strsplit(body, "\n")[[1]]
-  name <- stringr::str_squish(sub("Package:", "", lines[grepl("^Package", lines)][1]))
-  description <- stringr::str_squish(sub("Title:", "", lines[grepl("^Title", lines)][1]))
+  name <- stringr::str_squish(sub(
+    "Package:",
+    "",
+    lines[grepl("^Package", lines)][1]
+  ))
+  description <- stringr::str_squish(sub(
+    "Title:",
+    "",
+    lines[grepl("^Title", lines)][1]
+  ))
   if (name == "read.abares") {
     description <- "Provides simple downloading, parsing and importing of Australian
  Bureau of Agricultural and Resource Economics and Sciences (ABARES) data sources"
@@ -386,9 +425,10 @@ get_user_text <- function(issue) {
   }
 
   url <- if (nzchar(info$blog)) info$blog else info$html_url
-  if (!grepl("^https?:", url)) url <- paste0("http://", url)
+  if (!grepl("^https?:", url)) {
+    url <- paste0("http://", url)
+  }
   sprintf("[%s](%s)", name, url)
-  
 }
 
 tidy_issue <- function(issue) {
@@ -404,11 +444,24 @@ tidy_issue <- function(issue) {
     closed_at = issue$closed_at %||% NA,
     url = issue$html_url,
     user = get_user_text(issue),
-    stats = dplyr::if_else("stats" %in% purrr::map_chr(issue$labels, "name"), " (Stats).", "")
+    stats = dplyr::if_else(
+      "stats" %in% purrr::map_chr(issue$labels, "name"),
+      " (Stats).",
+      ""
+    )
   )
-  
+
   dplyr::rowwise(df) |>
-    dplyr::mutate(text = sprintf("    * [%s](%s), %s. Submitted by %s. %s", name, sub("http\\:", "https:", url), description, user, stats))
+    dplyr::mutate(
+      text = sprintf(
+        "    * [%s](%s), %s. Submitted by %s. %s",
+        name,
+        sub("http\\:", "https:", url),
+        description,
+        user,
+        stats
+      )
+    )
 }
 
 get_issues <- function(label, state) {
@@ -421,24 +474,33 @@ get_issues <- function(label, state) {
     .progress = FALSE
   )
 
-  issues <- purrr::keep(issues, \(x) label %in% purrr::map_chr(x[["labels"]], "name"))
-  
+  issues <- purrr::keep(issues, \(x) {
+    label %in% purrr::map_chr(x[["labels"]], "name")
+  })
+
   purrr::map_df(issues, tidy_issue)
 }
-  
+
 active_issues <- purrr::map_df(
-  c("1/editor-checks","2/seeking-reviewer(s)","3/reviewer(s)-assigned","4/review(s)-in-awaiting-changes","5/awaiting-reviewer(s)-response","6/approved"),
+  c(
+    "1/editor-checks",
+    "2/seeking-reviewer(s)",
+    "3/reviewer(s)-assigned",
+    "4/review(s)-in-awaiting-changes",
+    "5/awaiting-reviewer(s)-response",
+    "6/approved"
+  ),
   get_issues,
   state = "open"
 )
 
-closed_issues <- get_issues(state = "closed", label  ="6/approved")
+closed_issues <- get_issues(state = "closed", label = "6/approved")
 
 ok_date <- function(date) {
   if (is.na(date)) {
     return(TRUE)
-  } 
-  
+  }
+
   anytime::anytime(date) >= last_newsletter
 }
 
@@ -450,7 +512,10 @@ issues <- dplyr::bind_rows(active_issues, closed_issues)
 
 no_holding <- sum(issues$holding)
 issues <- dplyr::filter(issues, !holding)
-text <- sprintf("There are %s recently closed and active submissions", english(nrow(issues)))
+text <- sprintf(
+  "There are %s recently closed and active submissions",
+  english(nrow(issues))
+)
 if (no_holding > 0) {
   text <- paste0(
     text,
@@ -465,9 +530,23 @@ if (no_holding > 0) {
 }
 
 count_label <- function(label) {
-  no <- snakecase::to_sentence_case(english(sum(issues$label == label, na.rm = TRUE)))
-  url <- glue::glue('https://github.com/ropensci/software-review/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc+label%3A%22{label}%22')
-  sprintf("* %s at ['%s'](%s):\n\n %s", no, label, url, paste0(issues$text[!is.na(issues$label)][ issues$label == label], collapse = "\n\n"))
+  no <- snakecase::to_sentence_case(english(sum(
+    issues$label == label,
+    na.rm = TRUE
+  )))
+  url <- glue::glue(
+    'https://github.com/ropensci/software-review/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc+label%3A%22{label}%22'
+  )
+  sprintf(
+    "* %s at ['%s'](%s):\n\n %s",
+    no,
+    label,
+    url,
+    paste0(
+      issues$text[!is.na(issues$label)][issues$label == label],
+      collapse = "\n\n"
+    )
+  )
 }
 
 cat(text)
@@ -475,7 +554,10 @@ cat(
   paste0(
     " Issues are at different stages: \n\n",
     paste0(
-      purrr::map_chr(sort(unique(issues$label[!is.na(issues$label)]), decreasing = TRUE), count_label),
+      purrr::map_chr(
+        sort(unique(issues$label[!is.na(issues$label)]), decreasing = TRUE),
+        count_label
+      ),
       collapse = "\n\n"
     )
   )
@@ -489,8 +571,7 @@ Find out more about [Software Peer Review](/software-review) and how to get invo
 <!-- Do not forget to rebase your branch! -->
 
 ```{r blog}
-
-parse_one_post <- function(path){
+parse_one_post <- function(path) {
   lines <- suppressWarnings(readLines(path, encoding = "UTF-8"))
 
   if (lines[2] == "headless: true") {
@@ -500,7 +581,7 @@ parse_one_post <- function(path){
   yaml <- blogdown:::split_yaml_body(lines)$yaml
   yaml <- glue::glue_collapse(yaml, sep = "\n")
   yaml <- yaml::yaml.load(yaml)
-  
+
   language <- function(path) {
     name <- fs::path_ext_remove(fs::path_file(path))
     if (grepl("\\.[a-z][a-z]", name)) {
@@ -510,14 +591,16 @@ parse_one_post <- function(path){
     }
   }
 
-  
   meta <- tibble::tibble(
     date = anytime::anydate(yaml$date),
     author = nice_string(yaml$author),
     title = yaml$title,
     software_peer_review = "Software Peer Review" %in% yaml$tags,
-    tech_note = "tech notes" %in% yaml$tags && !"Software Peer Review" %in% yaml$tags,
-    other = !"tech notes" %in% yaml$tags && !"Software Peer Review" %in% yaml$tags,
+    tech_note = "tech notes" %in%
+      yaml$tags &&
+      !"Software Peer Review" %in% yaml$tags,
+    other = !"tech notes" %in% yaml$tags &&
+      !"Software Peer Review" %in% yaml$tags,
     socialImg = yaml$socialImg %||% "",
     socialAlt = yaml$socialAlt %||% "",
     description = yaml$description %||% "",
@@ -525,7 +608,7 @@ parse_one_post <- function(path){
     slug = yaml$slug,
     dir = fs::path_dir(path),
     language = language(path)
-    )
+  )
 
   post_url <- if (meta[["language"]] == "en") {
     sprintf(
@@ -550,8 +633,14 @@ parse_one_post <- function(path){
   meta
 }
 paths <- fs::dir_ls("..", recurse = TRUE, glob = "*.md")
-paths <- paths[!paths %in% c("../_index.md",  "../2021-02-03-targets/raw_data_source.md",
-  "../2021-02-03-targets/README.md")]
+paths <- paths[
+  !paths %in%
+    c(
+      "../_index.md",
+      "../2021-02-03-targets/raw_data_source.md",
+      "../2021-02-03-targets/README.md"
+    )
+]
 paths <- grep("index", paths, value = TRUE)
 posts <- purrr::map_df(paths, parse_one_post)
 posts <- dplyr::filter(posts, date >= as.Date(last_newsletter), !newsletter)
@@ -562,55 +651,82 @@ format_post <- function(dir) {
   } else {
     dir[["language"]][[1]]
   }
-  
-  post <- dir[which(dir[["language"]] == main_language),]
+
+  post <- dir[which(dir[["language"]] == main_language), ]
   string <- sprintf("* [%s](%s) by %s", post$title, post$url, post$author)
   if (post$description != "") {
-    string <- paste0(string, ". ", sub("[\\.\\!\\?]$", "", post$description), ".")
-        if (url == "/blog/2025/09/18/markdown-programmatic-parsing/") {
+    string <- paste0(
+      string,
+      ". ",
+      sub("[\\.\\!\\?]$", "", post$description),
+      "."
+    )
+    if (url == "/blog/2025/09/18/markdown-programmatic-parsing/") {
       string <- paste(string, ".")
     }
   } else {
-    string <- paste0(string, ".")  
+    string <- paste0(string, ".")
   }
-    if (post$title == "How to Assess Usage of your Package") {
-    string <- paste0(string, " This post was featured in the [R Weekly Highlights podcast](https://serve.podhome.fm/episodepage/r-weekly-highlights/216) hosted by Eric Nantz and Mike Thomas.")
+  if (post$title == "How to Assess Usage of your Package") {
+    string <- paste0(
+      string,
+      " This post was featured in the [R Weekly Highlights podcast](https://serve.podhome.fm/episodepage/r-weekly-highlights/216) hosted by Eric Nantz and Mike Thomas."
+    )
   }
-   
-other_langs <- dir[which(dir[["language"]] != main_language),]
+
+  other_langs <- dir[which(dir[["language"]] != main_language), ]
   other_langs <- split(other_langs, sort(as.numeric(rownames(other_langs))))
   if (length(other_langs) > 0) {
     other_langs_text <- purrr::map_chr(
       other_langs,
-      ~ sprintf("<a href='%s' lang='%s'>%s (%s)</a>", .x[["url"]], .x[["language"]], .x[["title"]], .x[["language"]])
-      ) |> 
+      ~ sprintf(
+        "<a href='%s' lang='%s'>%s (%s)</a>",
+        .x[["url"]],
+        .x[["language"]],
+        .x[["title"]],
+        .x[["language"]]
+      )
+    ) |>
       toString()
     other_langs_text <- sprintf("Other languages: %s.", other_langs_text)
     string <- sprintf("%s %s", string, other_langs_text)
   }
   if (post$socialImg != "") {
     if (!startsWith(post$socialImg, "https")) {
-    img_file <- fs::path_file(post$socialImg)
-    download.file(sprintf("https://ropensci.org/%s", post$socialImg), img_file)
-    img_file |> magick::image_read() |> magick::image_scale("400x") |> magick::image_write(img_file)
+      img_file <- fs::path_file(post$socialImg)
+      download.file(
+        sprintf("https://ropensci.org/%s", post$socialImg),
+        img_file
+      )
+      img_file |>
+        magick::image_read() |>
+        magick::image_scale("400x") |>
+        magick::image_write(img_file)
     } else {
       img_file <- post$socialImg
     }
 
     string <- paste0(
-      string, "\n```{=html}\n",
-      sprintf('{{< figure class="center" src="%s" alt="%s" width="400" >}}\n\n', img_file, post$socialAlt),
+      string,
+      "\n```{=html}\n",
+      sprintf(
+        '{{< figure class="center" src="%s" alt="%s" width="400" >}}\n\n',
+        img_file,
+        post$socialAlt
+      ),
       "\n```\n"
     )
   }
- 
-  
+
   string
 }
 ```
 
 ```{r, results='asis'}
-software_review <- posts[purrr::map_lgl(posts, ~any(.x[["software_peer_review"]]))]
+software_review <- posts[purrr::map_lgl(
+  posts,
+  ~ any(.x[["software_peer_review"]])
+)]
 if (length(software_review) > 0) {
   cat("### Software Review\n\n")
   cat(
@@ -622,7 +738,7 @@ if (length(software_review) > 0) {
   cat("\n\n")
 }
 
-others <- posts[purrr::map_lgl(posts, ~any(.x[["other"]]))]
+others <- posts[purrr::map_lgl(posts, ~ any(.x[["other"]]))]
 if (length(others) > 0) {
   cat(
     paste0(
@@ -634,7 +750,7 @@ if (length(others) > 0) {
 }
 
 
-tech_notes <- posts[purrr::map_lgl(posts, ~any(.x[["tech_note"]]))]
+tech_notes <- posts[purrr::map_lgl(posts, ~ any(.x[["tech_note"]]))]
 if (length(tech_notes) > 0) {
   cat("\n\n")
   cat("### Tech Notes\n\n")

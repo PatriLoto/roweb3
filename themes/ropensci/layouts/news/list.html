@@ -14,10 +14,8 @@
       </div>
       <div class="col-md-9 subtitle">
       {{ .Params.description | markdownify }}  
-      {{ $formpartial := (partial "translate-path" (dict "name" "newsletter/form" "language" .Language.Lang )) }}
-      {{ partial $formpartial }} 
-      {{ $formerpartial := (partial "translate-path" (dict "name" "newsletter/previous" "language" .Language.Lang )) }}
-      {{ partial $formerpartial }}
+      {{ partial "newsletter/form.html" }}
+      {{ partial "newsletter/previous.html" }}
       
       </div>
     </div>
@@ -27,8 +25,9 @@
 <img class="divider d-none d-md-block" src="/images/svg/divider-rl-sm.svg" alt="" />
 <section class="posts">
   <div class="container">
-     {{ $pages := (where .Site.AllPages.ByPublishDate.Reverse ".Params.tags" "intersect" (slice "newsletter")) }}
-    <h2 class="title">{{ i18n "Previous-Newsletters"}}</h2>
+    {{ $site := (index hugo.Sites 0) }}
+     {{ $pages := (where $site.Pages.ByPublishDate.Reverse ".Params.tags" "intersect" (slice "newsletter")) }}
+     <h2 class="title">{{ i18n "Previous-Newsletters"}}</h2>
 
     <div class="row author-blog">
       <div class="col-md-8">
@@ -39,8 +38,6 @@
       </div>
     </div>
 </section>
-{{ $volunteerpartial := (partial "translate-path" (dict "name" "whole-page-fragments/volunteer" "language" .Language.Lang )) }}
-{{ partial $volunteerpartial  (dict "divider" "lr" "Site" .Site ) }}
-{{ $brandpartial := (partial "translate-path" (dict "name" "whole-page-fragments/brands" "language" .Language.Lang )) }}
-{{ partial $brandpartial (dict "Site" .Site "divider" "rl" )  }}
+{{ partial "whole-page-fragments/volunteer.html" (dict "divider" "lr") }}
+{{ partial "whole-page-fragments/brands.html" (dict "divider" "rl") }}
 {{ end }}

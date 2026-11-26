@@ -10,7 +10,7 @@
         <div class="col-lg-4 mt-4">
             <aside>
               {{ partial "team/people" (dict "project" "champions" "Site" .Site )}}
-              {{ $data := index .Site.Data .Language.Lang }}
+              {{ $data := index hugo.Data .Language.Lang }}
               {{ range $data.resources.champions }}
                 <a href="{{ .url }}" class="arrow-card"><i class="fa-{{ .icon }} pr-2"></i>{{ .title }}</a> {{ end }}
             </aside>
@@ -27,7 +27,7 @@
                 </h4>
             </div>
         </div>
-        {{ $champions := .Site.Data.team.champions }} {{ partial "whole-page-fragments/team/team-section" (dict "team" $champions) }}
+        {{ $champions := hugo.Data.team.champions }} {{ partial "whole-page-fragments/team/team-section" (dict "team" $champions) }}
         <div class="row about-block">
             <div class="col-md-3 text-md-right">
                 <h4 class="about-block__title" id="editors">
@@ -35,7 +35,7 @@
                 </h4>
             </div>
         </div>
-        {{ $mentors := .Site.Data.team.mentors }} {{ partial "whole-page-fragments/team/team-section" (dict "team" $mentors) }}
+        {{ $mentors := hugo.Data.team.mentors }} {{ partial "whole-page-fragments/team/team-section" (dict "team" $mentors) }}
     </div>
 </section>
 <section class="section">
@@ -57,10 +57,7 @@
         </div>
     </div>
 </section>
-{{ $volunteerpartial := (partial "translate-path" (dict "name" "whole-page-fragments/volunteer" "language" .Language.Lang )) }}
-{{ partial $volunteerpartial  (dict "divider" "rl" "Site" .Site ) }}
-{{ $newsletterpartial := (partial "translate-path" (dict "name" "whole-page-fragments/newsletter" "language" .Language.Lang )) }}
-{{ partial $newsletterpartial (dict "Site" .Site "divider" "lr" )  }}
-{{ $brandpartial := (partial "translate-path" (dict "name" "whole-page-fragments/brands" "language" .Language.Lang )) }}
-{{ partial $brandpartial (dict "Site" .Site "divider" "rl" )  }}
+{{ partial "whole-page-fragments/volunteer.html" (dict "divider" "rl") }}
+{{ partial "whole-page-fragments/newsletter.html" (dict "divider" "lr") }}
+{{ partial "whole-page-fragments/brands.html" (dict "divider" "rl") }}
 {{ end }}

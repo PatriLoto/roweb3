@@ -22,23 +22,23 @@ DefaultContentLanguage = "en"
 [languages]
   [languages.en]
     title = "rOpenSci - open tools for open science"
-    languageName = "English"
+    label = "English"
     weight = 2
   [languages.es]
     title = "rOpenSci - herramientas abiertas para una ciencia abierta"
-    languageName = "Español"
+    label = "Español"
     weight = 2
   [languages.fr]
     title = "rOpenSci - open tools for open science"
-    languageName = "Français"
+    label = "Français"
     weight = 3
   [languages.pt]
     title = "rOpenSci - open tools for open science"
-    languageName = "Português"
+    label = "Português"
     weight = 4
   [languages.tr]
     title = "rOpenSci - open tools for open science"
-    languageName = "Türkçe"
+    label = "Türkçe"
     weight = 5  
 
 
@@ -51,7 +51,7 @@ DefaultContentLanguage = "en"
     description = "Open Tools and R Packages for Open Science"
     footer = "&copy; The rOpenSci Project"
     rbloggers = ["blog", "technotes", "commcalls", "careers"]
-    search = ["blog", "technotes", "commcalls", "events", "author"]
+    search = ["blog", "technotes", "commcalls", "events", "author", "usecases"]
     langs = ["en", "es"]
     projects = ["software-review", "r-universe", "champions", "multilingual-publishing"]    
     blogs = ["blog", "technotes"]
